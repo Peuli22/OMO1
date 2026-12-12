@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Veterina & Útulek – Prototyp aplikace (Ú6)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #dce3ec;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --info-bg: #e0f2fe;
+      --info: #0369a1;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Header */
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .brand small {
+      color: #94a3b8;
+      font-size: 0.8rem;
+    }
+    .role-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .role-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .role-btn.active {
+      background: var(--primary);
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    .header-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1e293b;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      cursor: pointer;
+    }
+    .btn-reset {
+      background: transparent;
+      border: 1px solid #475569;
+      color: #cbd5e1;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .btn-reset:hover { background: #334155; }
+
+    /* Layout */
+    .container {
+      max-width: 1240px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel h3 {
+      margin: 16px 0 8px;
+      font-size: 0.95rem;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    /* Case list */
+    .case-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .case-item:hover { background: #f8fafc; }
+    .case-item.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .case-item.urgent {
+      border-left: 5px solid var(--danger);
+    }
+    .case-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .case-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-prijato { background: #e2e8f0; color: #334155; }
+    .b-akutni { background: var(--danger-bg); color: var(--danger); }
+    .b-vysetreni { background: var(--info-bg); color: var(--info); }
+    .b-majitel { background: var(--warn-bg); color: var(--warn); }
+    .b-predano-majiteli { background: var(--success-bg); color: var(--success); }
+    .b-utulek { background: #ede9fe; color: #5b21b6; }
+    .b-umrti { background: #1e293b; color: #f8fafc; }
+    .b-dmn { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+    /* Forms & buttons */
+    .form-group { margin-bottom: 12px; }
+    label.field-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+    textarea { min-height: 68px; resize: vertical; }
+    input:disabled, select:disabled, textarea:disabled {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-yn {
+      flex: 1;
+      min-width: 120px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      border: 1px solid transparent;
+    }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border-color: #fca5a5; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); border-color: #fcd34d; }
+    .alert-success { background: var(--success-bg); color: var(--success); border-color: #86efac; }
+    .alert-info { background: var(--info-bg); color: var(--info); border-color: #7dd3fc; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .kv {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+    }
+    .kv div { margin-bottom: 4px; }
+    .kv div:last-child { margin-bottom: 0; }
+    .kv strong { color: #0f172a; }
+
+    .audit-list {
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding-left: 18px;
+      margin: 6px 0 0;
+    }
+    .audit-list li { margin-bottom: 3px; }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .locked-box {
+      border: 2px solid #94a3b8;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    /* Print styling (NF7) */
+    @media print {
+      header, .left-col, .no-print { display: none !important; }
+      .container { display: block; margin: 0; padding: 0; }
+      .panel { border: none; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Veterina &amp; Útulek – Příjem nalezených zvířat</h1>
+      <small>Prototyp v1 (TO-BE + Ú5 + DMN R1–R8, V1–V2)</small>
+    </div>
+    <div class="role-bar" id="roleBar"></div>
+    <div class="header-tools">
+      <label class="toggle-label" title="Simuluje nedostupnost externího registru mikročipů (NF5)">
+        <input type="checkbox" id="outageToggle" />
+        Výpadek registru čipů
+      </label>
+      <button class="btn-reset" id="resetBtn" type="button">Resetovat demo data</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel left-col">
+      <h2>
+        <span id="listTitle">Přehled případů</span>
+        <button class="btn btn-primary" id="newIntakeBtn" type="button" style="padding:6px 10px;font-size:0.82rem;">+ Nový příjem</button>
+      </h2>
+      <div id="roleHint" class="hint" style="margin-bottom:10px;"></div>
+      <div id="caseList"></div>
+    </section>
+
+    <section class="panel" id="detailPanel">
+      <!-- Dynamicky vykresleno -->
+    </section>
+  </main>
+
+  <script>
+    // --- Konstanty rolí a stavů přesně dle Ú5 ---
+    const ROLES = {
+      RECEPCNI: "Asistent recepce",
+      LEKAR: "Veterinární lékař",
+      OSETROVATEL: "Ošetřovatel útulku"
+    };
+
+    const STAVY = {
+      PRIJATO: "Přijato",
+      AKUTNI: "Akutní ošetření",
+      K_VYSETRENI: "K vyšetření",
+      K_RESENI_MAJITELE: "K řešení majitele",
+      PREDANO_MAJITELI: "Předáno majiteli",
+      PREDANO_UTULKU: "Předáno útulku",
+      UMRTI: "Úmrtí"
+    };
+
+    // Mock registr mikročipů (pro testovací scénáře TS-01 až TS-03)
+    const MOCK_REGISTR = {
+      "203098100123456": {
+        dostupny: true,
+        jmeno_prijmeni: "Jan Novák",
+        telefon: "602 111 222",
+        email: "jan.novak@example.cz",
+        adresa: "Kounicova 45, Brno"
+      },
+      "203098100555555": {
+        dostupny: true,
+        jmeno_prijmeni: "Marie Dvořáková",
+        telefon: "777 333 444",
+        email: "marie.dvorakova@example.cz",
+        adresa: "Veveří 18, Brno"
+      },
+      "203098100999999": {
+        dostupny: false,
+        jmeno_prijmeni: "Neznámý (chybí kontakt v registru)",
+        telefon: "",
+        email: "",
+        adresa: ""
+      }
+    };
+
+    const STORAGE_KEY = "omo_veterina_prototyp_v1";
+
+    function nowStr() {
+      const d = new Date();
+      return d.toLocaleString("cs-CZ", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    function createInitialState() {
+      return {
+        currentRole: ROLES.RECEPCNI,
+        registryOutage: false,
+        selectedId: null,
+        showNewIntake: false,
+        nextId: 1002,
+        cases: [
+          {
+            // Demo případ pro rychlé otestování TS-04 (blokace R2 bez uzamčené zprávy)
+            id_zvirete: 1001,
+            datum_cas_prijmu: nowStr(),
+            nalezenec_info: "Demo pro TS-04 – Nálezce Karel Malý, Královo Pole",
+            je_kriticky_stav: false,
+            je_stabilizovane: true,
+            zije_zvire: true,
+            karta_vyplnena: true,
+            ma_cip: false,
+            cislo_cipu: "",
+            druh_zvirete: "Pes",
+            plemeno_popis: "Jezevčík, černý, bez obojku (demo bez uzamčené zprávy)",
+            hmotnost_kg: 8.2,
+            stav_procesu: STAVY.K_RESENI_MAJITELE,
+            ceka_na_eutanazii: false,
+            dmn_pravidlo: "Čeká na uzavření",
+            majitel: null,
+            zprava: {
+              klinicky_nalez: "Rozpracovaný nález – lékař ještě neuzamkl zprávu",
+              diagnoza: "",
+              provedene_ukony: "",
+              nutna_dalsi_lecba_karantena: false,
+              provedena_eutanazie: false,
+              je_uzamcena: false,
+              plan_pece: null
+            },
+            predani_utulku: null,
+            audit: [
+              `${nowStr()} | Asistent recepce: Založen demo případ bez uzamčené zprávy (pro test R2 / TS-04)`
+            ]
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        return JSON.parse(raw);
+      } catch {
+        return createInitialState();
+      }
+    }
+
+    let state = loadState();
+    let flashError = "";
+    let flashSuccess = "";
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function addAudit(c, text) {
+      c.audit.push(`${nowStr()} | ${state.currentRole}: ${text}`);
+    }
+
+    function statusBadgeClass(stav) {
+      switch (stav) {
+        case STAVY.PRIJATO: return "b-prijato";
+        case STAVY.AKUTNI: return "b-akutni";
+        case STAVY.K_VYSETRENI: return "b-vysetreni";
+        case STAVY.K_RESENI_MAJITELE: return "b-majitel";
+        case STAVY.PREDANO_MAJITELI: return "b-predano-majiteli";
+        case STAVY.PREDANO_UTULKU: return "b-utulek";
+        case STAVY.UMRTI: return "b-umrti";
+        default: return "b-prijato";
+      }
+    }
+
+    // --- Validace DMN V1 a V2 ---
+    function validateChipV1(maCip, cislo) {
+      if (!maCip) return { ok: true };
+      const clean = (cislo || "").trim();
+      if (!/^\d{15}$/.test(clean)) {
+        return {
+          ok: false,
+          msg: `Chyba validace DMN (V1): Číslo mikročipu musí obsahovat přesně 15 číslic (zadáno znaků: ${clean.length}).`
+        };
+      }
+      return { ok: true, value: clean };
+    }
+
+    function validateQuarantineV2(nutna, delka) {
+      if (!nutna) return { ok: true };
+      const num = Number(delka);
+      if (!Number.isInteger(num) || num < 1) {
+        return {
+          ok: false,
+          msg: "Chyba validace DMN (V2): Při nutné léčbě/karanténě musí být doporučená délka celé číslo >= 1 den."
+        };
+      }
+      return { ok: true, value: num };
+    }
+
+    // --- Automatický dotaz do mock registru čipů (Service Task F5) ---
+    function queryChipRegistry(c) {
+      if (!c.ma_cip || !c.cislo_cipu) return;
+      if (state.registryOutage) {
+        c.majitel = {
+          overeno_rucne: true,
+          registr_nedostupny: true,
+          jmeno_prijmeni: "",
+          telefon: "",
+          adresa: "",
+          je_majitel_dostupny: null,
+          poznamka_hovor: "",
+          prevezme_zvire: null,
+          cislo_dokladu_prevzeti: ""
+        };
+        addAudit(c, "Registr čipů nedostupný – přepnuto na ruční ověření (NF5).");
+        return;
+      }
+      const hit = MOCK_REGISTR[c.cislo_cipu];
+      if (hit && hit.dostupny) {
+        c.majitel = {
+          overeno_rucne: false,
+          registr_nedostupny: false,
+          jmeno_prijmeni: hit.jmeno_prijmeni,
+          telefon: hit.telefon,
+          adresa: hit.adresa,
+          je_majitel_dostupny: true,
+          poznamka_hovor: "",
+          prevezme_zvire: null,
+          cislo_dokladu_prevzeti: ""
+        };
+        addAudit(c, `Registr čipů: Majitel nalezen a dostupný (${hit.jmeno_prijmeni}).`);
+      } else {
+        c.majitel = {
+          overeno_rucne: false,
+          registr_nedostupny: false,
+          jmeno_prijmeni: hit ? hit.jmeno_prijmeni : "Nenalezeno v registru",
+          telefon: "",
+          adresa: "",
+          je_majitel_dostupny: false,
+          poznamka_hovor: "",
+          prevezme_zvire: false,
+          cislo_dokladu_prevzeti: ""
+        };
+        addAudit(c, "Registr čipů: Majitel nenalezen nebo nemá dostupný kontakt.");
+      }
+    }
+
+    // --- Vyhodnocení viditelnosti případů podle role ---
+    function getVisibleCases() {
+      if (state.currentRole === ROLES.OSETROVATEL) {
+        return state.cases.filter(c => c.stav_procesu === STAVY.PREDANO_UTULKU);
+      }
+      if (state.currentRole === ROLES.LEKAR) {
+        return state.cases.filter(c =>
+          c.stav_procesu === STAVY.AKUTNI ||
+          c.stav_procesu === STAVY.K_VYSETRENI ||
+          c.ceka_na_eutanazii ||
+          (c.zprava && !c.zprava.je_uzamcena) ||
+          (c.zprava && c.zprava.je_uzamcena)
+        );
+      }
+      return state.cases;
+    }
+
+    // --- Render hlavičky ---
+    function renderHeader() {
+      const roleBar = document.getElementById("roleBar");
+      roleBar.innerHTML = Object.values(ROLES).map(r => `
+        <button type="button" class="role-btn ${state.currentRole === r ? "active" : ""}" data-role="${r}">
+          ${r}
+        </button>
+      `).join("");
+
+      roleBar.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.currentRole = btn.dataset.role;
+          state.showNewIntake = false;
+          flashError = "";
+          flashSuccess = "";
+          saveState();
+          render();
+        });
+      });
+
+      const outageToggle = document.getElementById("outageToggle");
+      outageToggle.checked = state.registryOutage;
+
+      const newBtn = document.getElementById("newIntakeBtn");
+      newBtn.style.display = state.currentRole === ROLES.RECEPCNI ? "inline-block" : "none";
+    }
+
+    // --- Render levého seznamu případů ---
+    function renderList() {
+      const list = document.getElementById("caseList");
+      const hint = document.getElementById("roleHint");
+      const visible = getVisibleCases();
+
+      if (state.currentRole === ROLES.RECEPCNI) {
+        hint.textContent = "Recepce: příjem, karta zvířete, čip, komunikace s majitelem, předání útulku.";
+      } else if (state.currentRole === ROLES.LEKAR) {
+        hint.textContent = "Lékař: akutní stabilizace, vyšetření, uzamčení zprávy, eutanazie (bez kontaktu majitelů).";
+      } else {
+        hint.textContent = "Útulek: příjem zvířat z kliniky a zařazení do karantény/kotce (bez GDPR údajů majitelů).";
+      }
+
+      if (visible.length === 0) {
+        list.innerHTML = `<div class="kv" style="color:var(--muted);">Pro roli <strong>${state.currentRole}</strong> nejsou aktuálně žádné případy.</div>`;
+        return;
+      }
+
+      list.innerHTML = visible.map(c => {
+        const urgent = c.stav_procesu === STAVY.AKUTNI || c.ceka_na_eutanazii;
+        const utulekStav = c.predani_utulku && c.predani_utulku.stav_utulku ? ` • ${c.predani_utulku.stav_utulku}` : "";
+        return `
+          <div class="case-item ${state.selectedId === c.id_zvirete && !state.showNewIntake ? "selected" : ""} ${urgent ? "urgent" : ""}" data-id="${c.id_zvirete}">
+            <div class="case-top">
+              <strong>Případ #${c.id_zvirete}</strong>
+              <span class="badge ${statusBadgeClass(c.stav_procesu)}">${c.stav_procesu}</span>
+            </div>
+            <div class="case-meta">
+              ${c.karta_vyplnena ? `${c.druh_zvirete} – ${c.plemeno_popis}` : c.nalezenec_info}
+            </div>
+            <div class="case-meta" style="margin-top:4px;">
+              ${c.je_kriticky_stav ? "🔴 Kritický příjem" : "🟢 Běžný příjem"}
+              ${c.ceka_na_eutanazii ? " • ⚠️ Předáno lékaři k eutanazii" : ""}
+              ${utulekStav}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll(".case-item").forEach(el => {
+        el.addEventListener("click", () => {
+          state.selectedId = Number(el.dataset.id);
+          state.showNewIntake = false;
+          flashError = "";
+          flashSuccess = "";
+          saveState();
+          render();
+        });
+      });
+    }
+
+    // --- Render formuláře Nový příjem (UC-01) ---
+    function renderNewIntake() {
+      const panel = document.getElementById("detailPanel");
+      panel.innerHTML = `
+        <h2>Nový příjem nalezeného zvířete (UC-01)</h2>
+        ${flashError ? `<div class="alert alert-danger">${flashError}</div>` : ""}
+        <div class="form-group">
+          <label class="field-label" for="inpNalezenec">Nálezce / hlídka MP a místo nálezu *</label>
+          <input type="text" id="inpNalezenec" placeholder="např. Hlídka MP č. 12, park Lužánky" />
+        </div>
+        <div class="form-group">
+          <label class="field-label">Prvotní vizuální kontrola – Je zvíře v kritickém stavu? (NF1)</label>
+          <div class="btn-row">
+            <button type="button" class="btn btn-success btn-yn" id="btnKritNe">NE – Běžný příjem (založit kartu)</button>
+            <button type="button" class="btn btn-danger btn-yn" id="btnKritAno">ANO – Kritický stav (ihned lékaři)</button>
+          </div>
+        </div>
+      `;
+
+      const createCase = (kriticky) => {
+        const info = document.getElementById("inpNalezenec").value.trim();
+        if (!info) {
+          flashError = "Vyplňte prosím údaje o nálezci / místu nálezu.";
+          render();
+          return;
+        }
+        const id = state.nextId++;
+        const newCase = {
+          id_zvirete: id,
+          datum_cas_prijmu: nowStr(),
+          nalezenec_info: info,
+          je_kriticky_stav: kriticky,
+          je_stabilizovane: kriticky ? null : true,
+          zije_zvire: true,
+          karta_vyplnena: false,
+          ma_cip: null,
+          cislo_cipu: "",
+          druh_zvirete: "Pes",
+          plemeno_popis: "",
+          hmotnost_kg: "",
+          stav_procesu: kriticky ? STAVY.AKUTNI : STAVY.PRIJATO,
+          ceka_na_eutanazii: false,
+          dmn_pravidlo: "",
+          majitel: null,
+          zprava: null,
+          predani_utulku: null,
+          audit: []
+        };
+        addAudit(newCase, kriticky
+          ? "Příjem v KRITICKÉM STAVU – odesláno urgentní upozornění lékaři (Akutní ošetření)."
+          : "Běžný příjem založen (Přijato) – připraveno k založení karty a kontrole čipu.");
+        state.cases.unshift(newCase);
+        state.selectedId = id;
+        state.showNewIntake = false;
+        flashError = "";
+        flashSuccess = kriticky
+          ? `Případ #${id} založen jako KRITICKÝ. Přepněte roli na „Veterinární lékař“ pro stabilizaci.`
+          : `Případ #${id} založen. Doplňte kartu zvířete a zkontrolujte čip.`;
+        saveState();
+        render();
+      };
+
+      document.getElementById("btnKritNe").addEventListener("click", () => createCase(false));
+      document.getElementById("btnKritAno").addEventListener("click", () => createCase(true));
+    }
+
+    // --- Render detailu případu ---
+    function renderDetail() {
+      const panel = document.getElementById("detailPanel");
+      if (state.showNewIntake && state.currentRole === ROLES.RECEPCNI) {
+        renderNewIntake();
+        return;
+      }
+
+      const c = state.cases.find(x => x.id_zvirete === state.selectedId);
+      if (!c) {
+        panel.innerHTML = `
+          <h2>Detail případu</h2>
+          <p style="color:var(--muted);">Vyberte případ v levém seznamu${state.currentRole === ROLES.RECEPCNI ? " nebo klikněte na <strong>+ Nový příjem</strong>" : ""}.</p>
+        `;
+        return;
+      }
+
+      let html = `
+        <h2>
+          <span>Případ #${c.id_zvirete}</span>
+          <span>
+            <span class="badge ${statusBadgeClass(c.stav_procesu)}">${c.stav_procesu}</span>
+            ${c.dmn_pravidlo ? `<span class="badge b-dmn">DMN: ${c.dmn_pravidlo}</span>` : ""}
+          </span>
+        </h2>
+        ${flashError ? `<div class="alert alert-danger">${flashError}</div>` : ""}
+        ${flashSuccess ? `<div class="alert alert-success">${flashSuccess}</div>` : ""}
+
+        <div class="kv">
+          <div><strong>Datum a čas příjmu:</strong> ${c.datum_cas_prijmu}</div>
+          <div><strong>Nálezce / místo:</strong> ${c.nalezenec_info}</div>
+          <div><strong>Kritický stav při příjmu:</strong> ${c.je_kriticky_stav ? "ANO" : "NE"} |
+               <strong>Stabilizované:</strong> ${c.je_stabilizovane === null ? "Probíhá stabilizace" : (c.je_stabilizovane ? "ANO" : "NE")} |
+               <strong>Žije:</strong> ${c.zije_zvire ? "ANO" : "NE"}</div>
+          ${c.karta_vyplnena ? `
+            <div><strong>Zvíře:</strong> ${c.druh_zvirete} – ${c.plemeno_popis}${c.hmotnost_kg ? ` (${c.hmotnost_kg} kg)` : ""}</div>
+            <div><strong>Mikročip:</strong> ${c.ma_cip ? `ANO (${c.cislo_cipu})` : "NE (bez čipu)"}</div>
+          ` : `<div><em>Karta zvířete zatím nebyla vyplněna.</em></div>`}
+        </div>
+      `;
+
+      // --- 1. AKUTNÍ STABILIZACE (Lékař, UC-01 A2/A3) ---
+      if (c.stav_procesu === STAVY.AKUTNI) {
+        if (state.currentRole === ROLES.LEKAR) {
+          html += `
+            <div class="alert alert-danger">
+              <strong>URGENTNÍ:</strong> Zvíře bylo přijato v kritickém stavu. Proveďte akutní stabilizaci (Ošetřit zvíře).
+            </div>
+            <div id="stabStep1">
+              <label class="field-label">Výsledek akutního ošetření – Je zvíře stabilizované?</label>
+              <div class="btn-row">
+                <button type="button" class="btn btn-success btn-yn" id="btnStabAno">ANO – Stabilizované (odemyká kartu na recepci)</button>
+                <button type="button" class="btn btn-danger btn-yn" id="btnStabNe">NE – Zatím nestabilizované</button>
+              </div>
+            </div>
+            <div id="stabStep2" style="display:none;margin-top:12px;">
+              <label class="field-label">Jde zvíře dále stabilizovat?</label>
+              <div class="btn-row">
+                <button type="button" class="btn btn-warn btn-yn" id="btnJdeAno">ANO – Pokračovat v ošetření (smyčka)</button>
+                <button type="button" class="btn btn-danger btn-yn" id="btnJdeNe">NE – Nelze stabilizovat (předat k založení karty)</button>
+              </div>
+            </div>
+          `;
+        } else {
+          html += `<div class="alert alert-warn">Zvíře je v akutním ošetření u <strong>Veterinárního lékaře</strong>. Přepněte roli na Lékaře pro záznam stabilizace.</div>`;
+        }
+      }
+
+      // --- 2. ZALOŽENÍ KARTY ZVÍŘETE A IDENTIFIKACE ČIPEM (Recepce, UC-02) ---
+      if (c.stav_procesu === STAVY.PRIJATO && !c.karta_vyplnena) {
+        if (state.currentRole === ROLES.RECEPCNI) {
+          html += `
+            <h3>Založit záznam a identifikovat zvíře (UC-02)</h3>
+            ${c.je_stabilizovane === false ? `
+              <div class="alert alert-danger">
+                <strong>Zvíře se nepodařilo stabilizovat.</strong> Doplňte kartu zvířete, stav životních funkcí a čip pro ověření majitele.
+              </div>
+            ` : ""}
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="field-label" for="inpDruh">Druh zvířete *</label>
+                <select id="inpDruh">
+                  <option value="Pes">Pes</option>
+                  <option value="Kočka">Kočka</option>
+                  <option value="Jiné">Jiné</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="inpHmotnost">Hmotnost (kg)</label>
+                <input type="number" step="0.1" id="inpHmotnost" placeholder="např. 14.5" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="inpPopis">Plemeno, barva, pohlaví, odhadovaný věk *</label>
+              <input type="text" id="inpPopis" placeholder="např. Kříženec, hnědý, samec, cca 4 roky" />
+            </div>
+            ${c.je_stabilizovane === false ? `
+              <div class="form-group">
+                <label class="field-label" for="inpZije">Žije zvíře? (Brána Žije zvíře?)</label>
+                <select id="inpZije">
+                  <option value="ANO">ANO – Žije (nestabilizované)</option>
+                  <option value="NE">NE – Uhynulé</option>
+                </select>
+              </div>
+            ` : ""}
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="field-label" for="inpMaCip">Má zvíře čip?</label>
+                <select id="inpMaCip">
+                  <option value="ANO">ANO – Zadat 15místný ISO čip</option>
+                  <option value="NE">NE – Bez čipu</option>
+                </select>
+              </div>
+              <div class="form-group" id="chipBox">
+                <label class="field-label" for="inpCisloCipu">Číslo mikročipu (přesně 15 číslic – DMN V1)</label>
+                <input type="text" id="inpCisloCipu" placeholder="např. 203098100123456" />
+                <div class="hint">Demo čipy: 203098100123456 (dostupný), 203098100555555 (dostupný), 203098100999999 (nedostupný)</div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btnSaveCard">
+                ${c.je_stabilizovane === false ? "Uložit kartu a přejít na ověření majitele" : "Uložit kartu a předat zvíře lékaři"}
+              </button>
+            </div>
+          `;
+        } else {
+          html += `<div class="alert alert-info">Čeká na doplnění karty zvířete v roli <strong>Asistent recepce</strong>.</div>`;
+        }
+      }
+
+      // --- 3. VETERINÁRNÍ VYŠETŘENÍ A ZPRÁVA (Lékař, UC-03) ---
+      if (c.stav_procesu === STAVY.K_VYSETRENI) {
+        if (state.currentRole === ROLES.LEKAR) {
+          html += `
+            <h3>Vyšetření zvířete a elektronická Veterinární zpráva (UC-03)</h3>
+            <div class="form-group">
+              <label class="field-label" for="inpNalez">Klinický nález *</label>
+              <textarea id="inpNalez" placeholder="Popis zdravotního stavu, zranění..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="inpDiagnoza">Diagnóza *</label>
+              <input type="text" id="inpDiagnoza" placeholder="např. Zdravý / Tržná rána na tlapce" />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="inpUkony">Provedené úkony *</label>
+              <textarea id="inpUkony" placeholder="Základní prohlídka, ošetření, vakcinace..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="inpNutnaKarantena">Je nutná další léčba nebo karanténa?</label>
+              <select id="inpNutnaKarantena">
+                <option value="NE">NE – Bez nutnosti další léčby či karantény</option>
+                <option value="ANO">ANO – Zahájit další léčbu a stanovit plán péče</option>
+              </select>
+            </div>
+            <div id="planPeceBox" style="display:none;background:#f8fafc;border:1px solid var(--border);padding:12px;border-radius:8px;margin-bottom:12px;">
+              <strong style="display:block;margin-bottom:8px;">Plán péče a léčby (F3)</strong>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="field-label" for="inpRezim">Typ režimu *</label>
+                  <select id="inpRezim">
+                    <option value="Infekční karanténa">Infekční karanténa</option>
+                    <option value="Pozorovací karanténa">Pozorovací karanténa</option>
+                    <option value="Ambulantní léčba">Ambulantní léčba</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="inpDelka">Doporučená délka (dnů, >= 1 – DMN V2) *</label>
+                  <input type="number" id="inpDelka" value="10" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="inpMedikace">Rozpis medikace</label>
+                <input type="text" id="inpMedikace" placeholder="např. Antibiotika 1x denně" />
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="field-label" for="inpDieta">Dietní / pohybová opatření</label>
+                  <input type="text" id="inpDieta" placeholder="např. Klidový režim" />
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="inpKontrola">Datum kontroly</label>
+                  <input type="date" id="inpKontrola" />
+                </div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btnLockReport">Potvrdit a trvale uzamknout zprávu (předat na recepci)</button>
+            </div>
+          `;
+        } else {
+          html += `<div class="alert alert-info">Zvíře čeká na vyšetření v ordinaci <strong>Veterinárního lékaře</strong>.</div>`;
+        }
+      }
+
+      // --- Zobrazení uzamčené veterinární zprávy (NF3) ---
+      if (c.zprava && c.zprava.je_uzamcena) {
+        html += `
+          <div class="locked-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong>🔒 Veterinární zpráva (UZAMČENO – nelze upravit)</strong>
+              <span class="badge ${c.zprava.nutna_dalsi_lecba_karantena ? "b-akutni" : "b-predano-majiteli"}">
+                ${c.zprava.nutna_dalsi_lecba_karantena ? "KARANTÉNA / DALŠÍ LÉČBA: ANO" : "KARANTÉNA: NE"}
+              </span>
+            </div>
+            <div style="font-size:0.88rem;">
+              <div><strong>Nález:</strong> ${c.zprava.klinicky_nalez}</div>
+              <div><strong>Diagnóza:</strong> ${c.zprava.diagnoza}</div>
+              <div><strong>Provedené úkony:</strong> ${c.zprava.provedene_ukony}</div>
+              ${c.zprava.plan_pece ? `
+                <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;">
+                  <strong>Plán péče:</strong> ${c.zprava.plan_pece.typ_rezimu} (${c.zprava.plan_pece.doporucena_delka_dnu} dnů)
+                  ${c.zprava.plan_pece.medikace_rozpis ? ` | <strong>Medikace:</strong> ${c.zprava.plan_pece.medikace_rozpis}` : ""}
+                  ${c.zprava.plan_pece.dietni_opatreni ? ` | <strong>Opatření:</strong> ${c.zprava.plan_pece.dietni_opatreni}` : ""}
+                  ${c.zprava.plan_pece.datum_kontroly ? ` | <strong>Kontrola:</strong> ${c.zprava.plan_pece.datum_kontroly}` : ""}
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      } else if (c.zprava && !c.zprava.je_uzamcena && c.stav_procesu !== STAVY.UMRTI && c.stav_procesu !== STAVY.PREDANO_MAJITELI && c.stav_procesu !== STAVY.PREDANO_UTULKU) {
+        html += `
+          <div class="alert alert-warn">
+            ⚠️ Veterinární zpráva existuje jen jako <strong>neuzamčený koncept</strong> (lékař ji nepotvrdil).
+            ${state.currentRole === ROLES.RECEPCNI && c.stav_procesu === STAVY.K_RESENI_MAJITELE
+              ? `<div class="btn-row"><button type="button" class="btn btn-warn" id="btnReturnToVet">Vrátit lékaři k dokončení a uzamčení zprávy</button></div>`
+              : ""}
+            ${state.currentRole === ROLES.LEKAR && c.stav_procesu !== STAVY.K_VYSETRENI
+              ? `<div class="btn-row"><button type="button" class="btn btn-primary" id="btnOpenDraftForVet">Otevřít k dokončení a uzamčení zprávy</button></div>`
+              : ""}
+          </div>
+        `;
+      }
+
+      // --- 4. ČEKÁ NA EUTANAZII (Lékař – oprava nálezu #1 z BPMN!) ---
+      if (c.ceka_na_eutanazii && c.stav_procesu !== STAVY.UMRTI) {
+        if (state.currentRole === ROLES.LEKAR) {
+          html += `
+            <div class="alert alert-danger">
+              <strong>Předáno recepcí k provedení usmrcení (Eutanazie) – DMN R6:</strong><br/>
+              Nestabilizované živé zvíře nemá dostupného majitele (nebo majitel převzetí odmítl).
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-danger" id="btnConfirmEuthanasia">Potvrdit provedení usmrcení (Eutanazie) → Záznam úmrtí</button>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="alert alert-warn">
+              Případ byl předán <strong>Veterinárnímu lékaři</strong> na provedení usmrcení (Asistent recepce nesmí eutanazii potvrdit – NF2).
+            </div>
+          `;
+        }
+      }
+
+      // --- 5. K ŘEŠENÍ MAJITELE (Pouze Asistent recepce, UC-04, GDPR NF4) ---
+      if (c.stav_procesu === STAVY.K_RESENI_MAJITELE && !c.ceka_na_eutanazii) {
+        if (state.currentRole === ROLES.RECEPCNI) {
+          html += `<h3>Ověření majitele a uzavření případu (UC-04)</h3>`;
+
+          // Větev s čipem
+          if (c.ma_cip) {
+            if (!c.majitel) {
+              html += `
+                <div class="btn-row">
+                  <button type="button" class="btn btn-primary" id="btnCheckRegistry">Ověřit dostupnost majitele v registru čipů</button>
+                </div>
+              `;
+            } else if (c.majitel.registr_nedostupny && c.majitel.je_majitel_dostupny === null) {
+              html += `
+                <div class="alert alert-warn">
+                  <strong>Výpadek registru čipů (NF5):</strong> Ověřte majitele telefonicky a zapište výsledek ručně.
+                </div>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label class="field-label" for="inpManJmeno">Jméno majitele (pokud zjištěno)</label>
+                    <input type="text" id="inpManJmeno" placeholder="Jméno a příjmení" />
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="inpManTel">Telefon</label>
+                    <input type="text" id="inpManTel" placeholder="Telefonní číslo" />
+                  </div>
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-success btn-yn" id="btnManDostAno">Majitel známý a dostupný: ANO</button>
+                  <button type="button" class="btn btn-danger btn-yn" id="btnManDostNe">Majitel dostupný: NE</button>
+                </div>
+              `;
+            } else if (c.majitel.je_majitel_dostupny === true && c.majitel.prevezme_zvire === null) {
+              html += `
+                <div class="kv">
+                  <div><strong>Majitel z registru (GDPR – vidí jen recepce):</strong> ${c.majitel.jmeno_prijmeni}</div>
+                  <div><strong>Telefon:</strong> ${c.majitel.telefon || "–"} | <strong>Adresa:</strong> ${c.majitel.adresa || "–"}</div>
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="inpHovor">Záznam z telefonického kontaktu (Kontaktovat majitele)</label>
+                  <input type="text" id="inpHovor" placeholder="např. Majitel přijede dnes v 16:00" />
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="inpDoklad">Číslo dokladu totožnosti majitele (povinné při převzetí)</label>
+                  <input type="text" id="inpDoklad" placeholder="např. OP 205489123" />
+                </div>
+                <label class="field-label">Převezme majitel zvíře?</label>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-success btn-yn" id="btnPrevAno">ANO – Předat majiteli</button>
+                  <button type="button" class="btn btn-warn btn-yn" id="btnPrevNe">NE – Majitel nepřevezme</button>
+                </div>
+              `;
+            } else {
+              // Majitel nedostupný nebo odmítl převzetí
+              html += `<div class="alert alert-info">Majitel není dostupný nebo zvíře nepřevezme. Pokračujte dalším krokem dle DMN.</div>`;
+              html += renderNoOwnerActions(c);
+            }
+          } else {
+            // Bez čipu
+            html += `<div class="alert alert-info">Záznam neobsahuje mikročip – vynechává se ověření majitele.</div>`;
+            html += renderNoOwnerActions(c);
+          }
+        } else {
+          html += `<div class="alert alert-info">Případ je ve frontě <strong>Asistenta recepce</strong> k řešení majitele / předání. (Osobní údaje majitelů jsou skryty – GDPR NF4.)</div>`;
+        }
+      }
+
+      // --- 6. PŘÍJEM V ÚTULKU (Ošetřovatel útulku, UC-05) ---
+      if (c.stav_procesu === STAVY.PREDANO_UTULKU) {
+        const p = c.predani_utulku || {};
+        if (state.currentRole === ROLES.OSETROVATEL && !p.stav_utulku) {
+          const karantena = c.zprava && c.zprava.nutna_dalsi_lecba_karantena;
+          html += `
+            <h3>Příjem zvířete v útulku (UC-05)</h3>
+            <div class="alert ${karantena ? "alert-danger" : "alert-success"}">
+              ${karantena
+                ? "⚠️ <strong>JE NUTNÁ KARANTÉNA (ANO):</strong> Na základě veterinární zprávy umístěte zvíře do karanténního kotce!"
+                : "✅ <strong>KARANTÉNA NENÍ NUTNÁ (NE):</strong> Zvíře lze zařadit do běžného kotce."}
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="inpKotec">Číslo přiděleného ${karantena ? "karanténního " : "běžného "}kotce *</label>
+              <input type="text" id="inpKotec" placeholder="${karantena ? "např. K-03" : "např. B-12"}" />
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btnConfirmShelter">
+                ${karantena ? "Umístit do karantény (Karanténa zahájena)" : "Umístit do běžného kotce (Zařadit do evidence)"}
+              </button>
+            </div>
+          `;
+        } else if (p.stav_utulku) {
+          html += `
+            <div class="alert alert-success">
+              <strong>Příjem v útulku dokončen:</strong> ${p.stav_utulku} | Typ: ${p.umisteni_typ} | Kotec: <strong>${p.cislo_kotce}</strong> (${p.cas_prijeti_utulek})
+            </div>
+          `;
+        } else {
+          html += `<div class="alert alert-info">Zvíře a uzamčená veterinární zpráva byly odeslány do útulku. Čeká na potvrzení v roli <strong>Ošetřovatel útulku</strong>.</div>`;
+        }
+      }
+
+      // --- 7. UZAVŘENÉ STAVY ---
+      if (c.stav_procesu === STAVY.PREDANO_MAJITELI) {
+        const showGdpr = state.currentRole === ROLES.RECEPCNI;
+        html += `
+          <div class="alert alert-success">
+            <strong>Případ uzavřen – Zvíře předáno majiteli.</strong>
+            ${c.zije_zvire === false ? "<br/><em>Poznámka: Jednalo se o předání těla uhynulého zvířete (DMN R7).</em>" : ""}
+            ${showGdpr && c.majitel ? `<br/>Majitel: ${c.majitel.jmeno_prijmeni} | Doklad: ${c.majitel.cislo_dokladu_prevzeti}` : "<br/><em>Kontaktní údaje majitele jsou z důvodu GDPR skryty mimo roli recepce.</em>"}
+          </div>
+        `;
+      }
+      if (c.stav_procesu === STAVY.UMRTI) {
+        html += `
+          <div class="alert alert-danger">
+            <strong>Případ uzavřen – Záznam úmrtí.</strong>
+            ${(c.provedena_eutanazie || (c.zprava && c.zprava.provedena_eutanazie)) ? " (Provedena eutanazie veterinárním lékařem.)" : ""}
+          </div>
+        `;
+      }
+
+      // --- Tisk / Export PDF (NF7) ---
+      if (state.currentRole === ROLES.RECEPCNI || state.currentRole === ROLES.OSETROVATEL) {
+        html += `
+          <div class="btn-row no-print" style="margin-top:16px;">
+            <button type="button" class="btn btn-secondary" id="btnPrint">🖨️ Tisk / Export do PDF (NF7)</button>
+          </div>
+        `;
+      }
+
+      // --- Auditní stopa (NF3) ---
+      html += `
+        <h3>Auditní stopa změn (NF3)</h3>
+        <ul class="audit-list">
+          ${c.audit.map(a => `<li>${a}</li>`).join("")}
+        </ul>
+      `;
+
+      panel.innerHTML = html;
+      bindDetailEvents(c);
+    }
+
+    function renderNoOwnerActions(c) {
+      if (c.je_stabilizovane) {
+        return `
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnSendShelter">Předat zvíře a zprávu útulku (F7)</button>
+          </div>
+        `;
+      } else if (c.zije_zvire) {
+        return `
+          <div class="btn-row">
+            <button type="button" class="btn btn-danger" id="btnSendEuthanasia">Předat zvíře lékaři na provedení usmrcení (DMN R6)</button>
+          </div>
+        `;
+      } else {
+        return `
+          <div class="btn-row">
+            <button type="button" class="btn btn-danger" id="btnRecordDeath">Uzavřít jako Záznam úmrtí (DMN R8)</button>
+          </div>
+        `;
+      }
+    }
+
+    // --- Event handlery pro detail ---
+    function bindDetailEvents(c) {
+      // Akutní stabilizace
+      const btnStabAno = document.getElementById("btnStabAno");
+      if (btnStabAno) {
+        btnStabAno.addEventListener("click", () => {
+          c.je_stabilizovane = true;
+          c.stav_procesu = STAVY.PRIJATO;
+          addAudit(c, "Akutní stabilizace úspěšná (Je zvíře stabilizované? = ANO) → odemčena karta na recepci.");
+          flashSuccess = "Zvíře stabilizováno. Přepněte na roli „Asistent recepce“ k doplnění karty.";
+          flashError = "";
+          saveState(); render();
+        });
+      }
+      const btnStabNe = document.getElementById("btnStabNe");
+      if (btnStabNe) {
+        btnStabNe.addEventListener("click", () => {
+          document.getElementById("stabStep2").style.display = "block";
+        });
+      }
+      const btnJdeAno = document.getElementById("btnJdeAno");
+      if (btnJdeAno) {
+        btnJdeAno.addEventListener("click", () => {
+          addAudit(c, "Stabilizace zatím neúspěšná, Jde stabilizovat? = ANO → pokračuje akutní ošetření.");
+          flashSuccess = "Zaznamenáno opakování pokusu o stabilizaci.";
+          flashError = "";
+          saveState(); render();
+        });
+      }
+      const btnJdeNe = document.getElementById("btnJdeNe");
+      if (btnJdeNe) {
+        btnJdeNe.addEventListener("click", () => {
+          c.je_stabilizovane = false;
+          c.stav_procesu = STAVY.PRIJATO;
+          addAudit(c, "Stabilizace neúspěšná (Jde stabilizovat? = NE) → předáno na recepci k založení karty a ověření čipu.");
+          flashSuccess = "Případ označen jako nestabilizovaný. Přepněte na roli „Asistent recepce“.";
+          flashError = "";
+          saveState(); render();
+        });
+      }
+
+      // Karta zvířete (UC-02)
+      const inpMaCip = document.getElementById("inpMaCip");
+      if (inpMaCip) {
+        inpMaCip.addEventListener("change", () => {
+          document.getElementById("chipBox").style.display = inpMaCip.value === "ANO" ? "block" : "none";
+        });
+      }
+      const btnSaveCard = document.getElementById("btnSaveCard");
+      if (btnSaveCard) {
+        btnSaveCard.addEventListener("click", () => {
+          const druh = document.getElementById("inpDruh").value;
+          const popis = document.getElementById("inpPopis").value.trim();
+          const hmotnost = document.getElementById("inpHmotnost").value;
+          const maCip = document.getElementById("inpMaCip").value === "ANO";
+          const cisloCipu = document.getElementById("inpCisloCipu").value.trim();
+          const zijeEl = document.getElementById("inpZije");
+          const zije = zijeEl ? zijeEl.value === "ANO" : true;
+
+          if (!popis) {
+            flashError = "Vyplňte popisné údaje zvířete (plemeno, barva, pohlaví).";
+            render(); return;
+          }
+          const v1 = validateChipV1(maCip, cisloCipu);
+          if (!v1.ok) {
+            flashError = v1.msg;
+            render(); return;
+          }
+
+          c.druh_zvirete = druh;
+          c.plemeno_popis = popis;
+          c.hmotnost_kg = hmotnost;
+          c.ma_cip = maCip;
+          c.cislo_cipu = maCip ? v1.value : "";
+          c.zije_zvire = zije;
+          c.karta_vyplnena = true;
+
+          if (c.je_stabilizovane) {
+            c.stav_procesu = STAVY.K_VYSETRENI;
+            addAudit(c, `Karta uložena (${maCip ? "čip " + c.cislo_cipu : "bez čipu"}). Zvíře předáno lékaři (K vyšetření).`);
+            flashSuccess = "Karta uložena a zvíře předáno do fronty Veterinárního lékaře.";
+          } else {
+            c.stav_procesu = STAVY.K_RESENI_MAJITELE;
+            addAudit(c, `Karta nestabilizovaného zvířete uložena (Žije: ${zije ? "ANO" : "NE"}, ${maCip ? "čip " + c.cislo_cipu : "bez čipu"}).`);
+            if (maCip) queryChipRegistry(c);
+            flashSuccess = "Karta nestabilizovaného zvířete uložena. Pokračujte ověřením majitele / uzavřením.";
+          }
+          flashError = "";
+          saveState(); render();
+        });
+      }
+
+      // Veterinární zpráva (UC-03)
+      const inpNutna = document.getElementById("inpNutnaKarantena");
+      if (inpNutna) {
+        inpNutna.addEventListener("change", () => {
+          document.getElementById("planPeceBox").style.display = inpNutna.value === "ANO" ? "block" : "none";
+        });
+      }
+      const btnLockReport = document.getElementById("btnLockReport");
+      if (btnLockReport) {
+        btnLockReport.addEventListener("click", () => {
+          const nalez = document.getElementById("inpNalez").value.trim();
+          const diagnoza = document.getElementById("inpDiagnoza").value.trim();
+          const ukony = document.getElementById("inpUkony").value.trim();
+          const nutna = document.getElementById("inpNutnaKarantena").value === "ANO";
+
+          if (!nalez || !diagnoza || !ukony) {
+            flashError = "Vyplňte všechna povinná pole veterinární zprávy (nález, diagnóza, provedené úkony).";
+            render(); return;
+          }
+
+          let plan = null;
+          if (nutna) {
+            const delkaRaw = document.getElementById("inpDelka").value;
+            const v2 = validateQuarantineV2(true, delkaRaw);
+            if (!v2.ok) {
+              flashError = v2.msg;
+              render(); return;
+            }
+            plan = {
+              typ_rezimu: document.getElementById("inpRezim").value,
+              doporucena_delka_dnu: v2.value,
+              medikace_rozpis: document.getElementById("inpMedikace").value.trim(),
+              dietni_opatreni: document.getElementById("inpDieta").value.trim(),
+              datum_kontroly: document.getElementById("inpKontrola").value
+            };
+          }
+
+          c.zprava = {
+            datum_vysetreni: nowStr(),
+            klinicky_nalez: nalez,
+            diagnoza: diagnoza,
+            provedene_ukony: ukony,
+            nutna_dalsi_lecba_karantena: nutna,
+            provedena_eutanazie: false,
+            je_uzamcena: true,
+            plan_pece: plan
+          };
+          c.stav_procesu = STAVY.K_RESENI_MAJITELE;
+          addAudit(c, `Veterinární zpráva potvrzena a UZAMČENA (karanténa/léčba: ${nutna ? "ANO" : "NE"}). Automaticky předáno na recepci.`);
+          if (c.ma_cip && !c.majitel) queryChipRegistry(c);
+          flashError = "";
+          flashSuccess = "Veterinární zpráva uzamčena a případ automaticky předán zpět na recepci (F4).";
+          saveState(); render();
+        });
+      }
+
+      // Ověření majitele (UC-04)
+      const btnCheckRegistry = document.getElementById("btnCheckRegistry");
+      if (btnCheckRegistry) {
+        btnCheckRegistry.addEventListener("click", () => {
+          queryChipRegistry(c);
+          saveState(); render();
+        });
+      }
+
+      const btnManDostAno = document.getElementById("btnManDostAno");
+      if (btnManDostAno) {
+        btnManDostAno.addEventListener("click", () => {
+          const jmeno = document.getElementById("inpManJmeno").value.trim();
+          if (!jmeno) {
+            flashError = "Zadejte jméno majitele ověřeného telefonicky.";
+            render(); return;
+          }
+          c.majitel.jmeno_prijmeni = jmeno;
+          c.majitel.telefon = document.getElementById("inpManTel").value.trim();
+          c.majitel.je_majitel_dostupny = true;
+          addAudit(c, `Ruční ověření (NF5): Majitel dostupný (${jmeno}).`);
+          flashError = "";
+          saveState(); render();
+        });
+      }
+      const btnManDostNe = document.getElementById("btnManDostNe");
+      if (btnManDostNe) {
+        btnManDostNe.addEventListener("click", () => {
+          c.majitel.je_majitel_dostupny = false;
+          c.majitel.prevezme_zvire = false;
+          addAudit(c, "Ruční ověření (NF5): Majitel není dostupný.");
+          flashError = "";
+          saveState(); render();
+        });
+      }
+
+      const btnPrevAno = document.getElementById("btnPrevAno");
+      if (btnPrevAno) {
+        btnPrevAno.addEventListener("click", () => {
+          const doklad = document.getElementById("inpDoklad").value.trim();
+          if (!doklad) {
+            flashError = "Při předání zvířete majiteli je povinné číslo dokladu totožnosti (UC-04).";
+            render(); return;
+          }
+          c.majitel.poznamka_hovor = document.getElementById("inpHovor").value.trim();
+          c.majitel.prevezme_zvire = true;
+          c.majitel.cislo_dokladu_prevzeti = doklad;
+          c.stav_procesu = STAVY.PREDANO_MAJITELI;
+          c.dmn_pravidlo = c.je_stabilizovane ? "R1" : (c.zije_zvire ? "R5" : "R7");
+          addAudit(c, `Zvíře předáno majiteli (doklad: ${doklad}) – DMN ${c.dmn_pravidlo}.`);
+          flashError = "";
+          flashSuccess = `Případ uzavřen ve stavu „Předáno majiteli“ (DMN ${c.dmn_pravidlo}).`;
+          saveState(); render();
+        });
+      }
+
+      const btnPrevNe = document.getElementById("btnPrevNe");
+      if (btnPrevNe) {
+        btnPrevNe.addEventListener("click", () => {
+          c.majitel.poznamka_hovor = document.getElementById("inpHovor").value.trim();
+          c.majitel.prevezme_zvire = false;
+          addAudit(c, "Majitel odmítl převzetí zvířete (Převezme majitel zvíře? = NE).");
+          flashError = "";
+          flashSuccess = "Zaznamenáno odmítnutí převzetí. Pokračujte dle DMN pravidla.";
+          saveState(); render();
+        });
+      }
+
+      // Vrácení neuzamčeného konceptu zprávy lékaři
+      const btnReturnToVet = document.getElementById("btnReturnToVet");
+      if (btnReturnToVet) {
+        btnReturnToVet.addEventListener("click", () => {
+          c.stav_procesu = STAVY.K_VYSETRENI;
+          addAudit(c, "Případ vrácen lékaři k dokončení a uzamčení veterinární zprávy.");
+          flashError = "";
+          flashSuccess = "Případ přesunut do stavu „K vyšetření“. Přepněte na roli „Veterinární lékař“ a zprávu uzamkněte.";
+          saveState(); render();
+        });
+      }
+      const btnOpenDraftForVet = document.getElementById("btnOpenDraftForVet");
+      if (btnOpenDraftForVet) {
+        btnOpenDraftForVet.addEventListener("click", () => {
+          c.stav_procesu = STAVY.K_VYSETRENI;
+          addAudit(c, "Lékař otevřel rozpracovanou zprávu k dokončení a uzamčení.");
+          flashError = "";
+          flashSuccess = "Doplňte a uzamkněte veterinární zprávu.";
+          saveState(); render();
+        });
+      }
+
+      // Předání do útulku (F7 + DMN R2/R3/R4)
+      const btnSendShelter = document.getElementById("btnSendShelter");
+      if (btnSendShelter) {
+        btnSendShelter.addEventListener("click", () => {
+          if (!c.zprava || !c.zprava.je_uzamcena) {
+            c.dmn_pravidlo = "R2 (BLOKOVÁNO)";
+            flashError = "BLOKOVÁNO (DMN R2 / AC-09): Nelze předat zvíře do útulku bez uzamčené veterinární zprávy!";
+            addAudit(c, "Pokus o předání do útulku ZABLOKOVÁN – chybí uzamčená veterinární zpráva (DMN R2).");
+            saveState(); render(); return;
+          }
+          const kar = c.zprava.nutna_dalsi_lecba_karantena;
+          c.stav_procesu = STAVY.PREDANO_UTULKU;
+          c.dmn_pravidlo = kar ? "R3" : "R4";
+          c.predani_utulku = {
+            cas_odeslani_klinika: nowStr(),
+            cas_prijeti_utulek: null,
+            umisteni_typ: null,
+            cislo_kotce: null,
+            stav_utulku: null
+          };
+          addAudit(c, `Zvíře se zprávou předáno útulku (DMN ${c.dmn_pravidlo}, karanténa: ${kar ? "ANO" : "NE"}).`);
+          flashError = "";
+          flashSuccess = `Zvíře a uzamčená zpráva předány do útulku (DMN ${c.dmn_pravidlo}). Přepněte roli na „Ošetřovatel útulku“.`;
+          saveState(); render();
+        });
+      }
+
+      // Předání na eutanazii (DMN R6)
+      const btnSendEuthanasia = document.getElementById("btnSendEuthanasia");
+      if (btnSendEuthanasia) {
+        btnSendEuthanasia.addEventListener("click", () => {
+          c.ceka_na_eutanazii = true;
+          c.dmn_pravidlo = "R6";
+          addAudit(c, "Předání zvířete lékaři na provedení usmrcení (DMN R6).");
+          flashError = "";
+          flashSuccess = "Případ předán Veterinárnímu lékaři k potvrzení eutanazie.";
+          saveState(); render();
+        });
+      }
+
+      const btnConfirmEuthanasia = document.getElementById("btnConfirmEuthanasia");
+      if (btnConfirmEuthanasia) {
+        btnConfirmEuthanasia.addEventListener("click", () => {
+          c.ceka_na_eutanazii = false;
+          c.zije_zvire = false;
+          c.provedena_eutanazie = true;
+          c.stav_procesu = STAVY.UMRTI;
+          c.dmn_pravidlo = "R6";
+          if (c.zprava) c.zprava.provedena_eutanazie = true;
+          addAudit(c, "Provedení usmrcení (Eutanazie) potvrzeno lékařem → Záznam úmrtí (DMN R6).");
+          flashError = "";
+          flashSuccess = "Eutanazie zaevidována. Případ uzavřen ve stavu „Úmrtí“.";
+          saveState(); render();
+        });
+      }
+
+      // Záznam úmrtí bez eutanazie (DMN R8)
+      const btnRecordDeath = document.getElementById("btnRecordDeath");
+      if (btnRecordDeath) {
+        btnRecordDeath.addEventListener("click", () => {
+          c.stav_procesu = STAVY.UMRTI;
+          c.dmn_pravidlo = "R8";
+          addAudit(c, "Evidován Záznam úmrtí (DMN R8).");
+          flashError = "";
+          flashSuccess = "Případ uzavřen ve stavu „Úmrtí“ (DMN R8).";
+          saveState(); render();
+        });
+      }
+
+      // Potvrzení příjmu v útulku (UC-05)
+      const btnConfirmShelter = document.getElementById("btnConfirmShelter");
+      if (btnConfirmShelter) {
+        btnConfirmShelter.addEventListener("click", () => {
+          const kotec = document.getElementById("inpKotec").value.trim();
+          if (!kotec) {
+            flashError = "Zadejte číslo přiděleného kotce.";
+            render(); return;
+          }
+          const kar = c.zprava && c.zprava.nutna_dalsi_lecba_karantena;
+          c.predani_utulku.cas_prijeti_utulek = nowStr();
+          c.predani_utulku.umisteni_typ = kar ? "Karanténa" : "Běžný kotec";
+          c.predani_utulku.cislo_kotce = kotec;
+          c.predani_utulku.stav_utulku = kar ? "Karanténa zahájena" : "Zvíře zařazeno do evidence";
+          addAudit(c, `Příjem v útulku potvrzen: ${c.predani_utulku.stav_utulku} (kotec ${kotec}).`);
+          flashError = "";
+          flashSuccess = `Příjem v útulku dokončen (${c.predani_utulku.stav_utulku}, kotec ${kotec}).`;
+          saveState(); render();
+        });
+      }
+
+      // Tisk / PDF (NF7)
+      const btnPrint = document.getElementById("btnPrint");
+      if (btnPrint) {
+        btnPrint.addEventListener("click", () => window.print());
+      }
+    }
+
+    function render() {
+      renderHeader();
+      renderList();
+      renderDetail();
+    }
+
+    // Globální ovládací prvky
+    document.getElementById("newIntakeBtn").addEventListener("click", () => {
+      state.showNewIntake = true;
+      flashError = "";
+      flashSuccess = "";
+      render();
+    });
+
+    document.getElementById("outageToggle").addEventListener("change", (e) => {
+      state.registryOutage = e.target.checked;
+      saveState();
+      render();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = createInitialState();
+      flashError = "";
+      flashSuccess = "Demo data byla obnovena.";
+      saveState();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

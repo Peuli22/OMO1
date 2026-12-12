@@ -1,0 +1,6 @@
+# Ignorovat vše ve složce (školní podklady, dokumenty, diagramy, zálohy)
+*
+
+# Verzovat jen soubory potřebné pro GitHub Pages
+!/.gitignore
+!/index.html
